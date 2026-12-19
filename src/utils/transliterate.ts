@@ -152,9 +152,8 @@ export function phoneticNormalize(text: string): string {
   return convertDevanagariDigits(text)
     .toLowerCase()
     .replace(/['"`.,()\-/]/g, ' ')
-    .replace(/shri|shree|shrimati|smt|kumari|km|advocate|adv|vakil|saheb|sahab|ji/g, ' ')
     .replace(/shrivastav[a]?|srivastav[a]?|shriwastav[a]?/g, 'srivastav')
-    .replace(/chourasia|chaurasia|chourasiya|chaurasiya/g, 'chaurasia')
+    .replace(/chourasia|chaurasia|chourasiya|chaurasiya|chorasiya|chourasiy/g, 'chaurasia')
     .replace(/vishwakarma|vishvakarma|biswakarma|bishwakarma/g, 'vishwakarma')
     .replace(/agrawal|agarwal/g, 'agrawal')
     .replace(/patail|patel/g, 'patel')
@@ -165,6 +164,8 @@ export function phoneticNormalize(text: string): string {
     .replace(/vajpayee|bajpai|bajpayee/g, 'bajpai')
     .replace(/rajpoot|rajput/g, 'rajput')
     .replace(/ahirwar|ahirwal/g, 'ahirwal')
+    .replace(/verma|varma/g, 'varm')
+    .replace(/\b(shri|shree|shrimati|smt|kumari|km|advocate|adv|vakil|saheb|sahab|ji)\b/g, ' ')
     .replace(/sh/g, 's')
     .replace(/ph/g, 'f')
     .replace(/w/g, 'v')
@@ -180,6 +181,7 @@ export function phoneticNormalize(text: string): string {
     .replace(/z/g, 'j')
     .replace(/q/g, 'k')
     .replace(/(.)\1+/g, '$1')
+    .replace(/\b([a-z]{3,})a\b/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
 }

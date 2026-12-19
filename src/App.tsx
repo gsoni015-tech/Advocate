@@ -119,7 +119,7 @@ export default function App() {
         setApprovedMap(next);
       },
       (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'approved_numbers');
+        console.warn('Could not load approved_numbers overrides:', error.message);
       }
     );
     return unsubscribe;
@@ -239,6 +239,7 @@ export default function App() {
     if (activeTab === 'admin' || activeTab === 'requests') {
       setActiveTab('all');
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   // Ranked instant search
@@ -334,9 +335,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      {/* Compact Sticky Top Bar — 3-zone contract, 56px height */}
-      <header className="sticky top-0 z-30 h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4 md:gap-8">
+      {/* Compact Sticky Top Bar — 48px mobile / 56px desktop */}
+      <header className="sticky top-0 z-30 h-12 md:h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
+        <div className="max-w-7xl mx-auto h-full px-3.5 sm:px-6 flex items-center justify-between gap-4 md:gap-8">
           {/* Zone 1: Wordmark */}
           <button
             type="button"
@@ -344,7 +345,7 @@ export default function App() {
               setActiveTab('all');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="text-lg font-bold tracking-tight text-[#1B2A4A] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A4A] rounded-lg"
+            className="text-[15px] sm:text-lg font-bold tracking-tight text-[#1B2A4A] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A4A] rounded-lg"
           >
             दमोह अधिवक्ता
           </button>
@@ -435,9 +436,9 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12 space-y-5">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-24 md:pb-12 space-y-3">
         {authError && (
-          <div className="flex items-center justify-between gap-3 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 text-sm text-rose-800">
+          <div className="flex items-center justify-between gap-3 bg-rose-50 border border-rose-200 rounded-xl px-4 py-2.5 text-sm text-rose-800">
             <span>{authError}</span>
             <button
               type="button"
@@ -450,60 +451,65 @@ export default function App() {
           </div>
         )}
 
-        {/* Directory Search & Voice Lookup Hero */}
+        {/* Directory Search & Voice Lookup */}
         {isDirectoryTab && (
-          <section className="space-y-4">
-            <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight [text-wrap:balance]">
-                अधिवक्ता मोबाइल निर्देशिका, दमोह
+          <section className="space-y-3">
+            {/* Compact Heading + Live Counts on One Line */}
+            <div className="flex items-baseline justify-between gap-2 px-0.5">
+              <h1 className="text-base sm:text-xl font-bold text-slate-900 truncate">
+                अधिवक्ता मोबाइल सूची
               </h1>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-slate-600 font-medium tabular-nums">
-                <span>कुल {stats.total} अधिवक्ता</span>
+              <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-600 font-medium tabular-nums whitespace-nowrap shrink-0">
+                <span className="text-[#0D7A5F] font-semibold">{stats.withPhone} नंबर</span>
                 <span aria-hidden="true">·</span>
-                <span className="text-[#0D7A5F]">{stats.withPhone} नंबर उपलब्ध</span>
-                <span aria-hidden="true">·</span>
-                <span>{stats.missing} बिना नंबर</span>
+                <span>{stats.missing} खाली</span>
               </div>
             </div>
 
-            {/* Search Input + Prominent Voice Mic */}
-            <div className="bg-white border border-slate-300/90 rounded-2xl shadow-sm focus-within:ring-2 focus-within:ring-[#1B2A4A] focus-within:border-[#1B2A4A] transition-shadow">
-              <div className="flex items-center gap-1.5 pl-4 pr-2 min-h-[58px]">
-                <Search className="w-5 h-5 text-slate-400 shrink-0" aria-hidden="true" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="नाम (हिंदी/English), नंबर, बार कोड या पता खोजें..."
-                  aria-label="अधिवक्ता खोजें"
-                  className="flex-1 min-w-0 bg-transparent text-base text-slate-900 placeholder:text-slate-400 focus:outline-none py-3"
-                />
+            {/* Sticky Search Input + Prominent Voice Mic */}
+            <div className="sticky top-12 md:top-14 z-20 -mx-3 sm:mx-0 px-3 sm:px-0 py-1.5 sm:py-0 bg-slate-50/95 backdrop-blur-sm sm:bg-transparent">
+              <div className="bg-white border border-slate-300 rounded-xl shadow-sm focus-within:ring-2 focus-within:ring-[#1B2A4A] focus-within:border-[#1B2A4A] transition-shadow">
+                <div className="flex items-center gap-1 pl-3 pr-1.5 min-h-[48px] sm:min-h-[52px]">
+                  <Search className="w-4.5 h-4.5 text-slate-400 shrink-0" aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      if (window.scrollY > 40) {
+                        window.scrollTo({ top: 0, behavior: 'auto' });
+                      }
+                    }}
+                    placeholder="नाम, नंबर या बार कोड खोजें..."
+                    aria-label="अधिवक्ता खोजें"
+                    className="flex-1 min-w-0 bg-transparent text-[15px] sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none py-2.5"
+                  />
 
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    aria-label="खोज साफ़ करें"
-                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                )}
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="खोज साफ़ करें"
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
+                    >
+                      <X className="w-4.5 h-4.5" />
+                    </button>
+                  )}
 
                 <button
                   type="button"
                   onClick={() => (voice.listening ? voice.stop() : voice.start())}
                   aria-label={voice.listening ? 'आवाज़ सुनना बंद करें' : 'बोलकर खोजें'}
-                  className={`shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[46px] min-w-[46px] px-3 sm:px-4 rounded-xl text-sm font-semibold transition-all active:scale-[0.97] ${
+                  className={`shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[38px] min-w-[38px] sm:min-h-[42px] px-2.5 sm:px-3.5 rounded-lg text-sm font-semibold transition-all active:scale-[0.97] ${
                     voice.listening
                       ? 'bg-rose-600 hover:bg-rose-700 text-white'
                       : 'bg-[#1B2A4A] hover:bg-[#131E36] text-white'
                   }`}
                 >
                   {voice.listening ? (
-                    <MicOff className="w-5 h-5" aria-hidden="true" />
+                    <MicOff className="w-4.5 h-4.5" aria-hidden="true" />
                   ) : (
-                    <Mic className="w-5 h-5" aria-hidden="true" />
+                    <Mic className="w-4.5 h-4.5" aria-hidden="true" />
                   )}
                   <span className="hidden sm:inline">
                     {voice.listening ? 'रुकें' : 'बोलकर खोजें'}
@@ -513,11 +519,11 @@ export default function App() {
 
               {/* Active Voice Listening Bar */}
               {(voice.listening || voice.error) && (
-                <div className="border-t border-slate-100 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-slate-50/70 rounded-b-2xl">
+                <div className="border-t border-slate-100 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/70 rounded-b-xl">
                   {voice.listening ? (
                     <>
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="flex items-end gap-0.5 h-5 shrink-0" aria-hidden="true">
+                        <div className="flex items-end gap-0.5 h-4 shrink-0" aria-hidden="true">
                           <span className="w-1 h-full bg-rose-600 rounded-full voice-bar" />
                           <span
                             className="w-1 h-full bg-rose-600 rounded-full voice-bar"
@@ -577,16 +583,17 @@ export default function App() {
                   )}
                 </div>
               )}
+              </div>
             </div>
 
             {/* Quick Voice Language & Filter Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl overflow-x-auto max-w-full">
                 {(
                   [
                     { id: 'all', label: `सभी (${stats.total})` },
-                    { id: 'with-phone', label: `नंबर वाले (${stats.withPhone})` },
-                    { id: 'missing', label: `बिना नंबर (${stats.missing})` },
+                    { id: 'with-phone', label: `नंबर (${stats.withPhone})` },
+                    { id: 'missing', label: `खाली (${stats.missing})` },
                     { id: 'favorites', label: `पसंदीदा (${favorites.length})` },
                   ] as const
                 ).map((tab) => (
@@ -594,7 +601,7 @@ export default function App() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`min-h-[38px] px-3 text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                    className={`min-h-[34px] px-2.5 sm:px-3 text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                       activeTab === tab.id
                         ? 'bg-white text-slate-900 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'
