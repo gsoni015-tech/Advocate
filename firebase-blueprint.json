@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "ApprovedNumber": {
+      "title": "Approved Advocate Number",
+      "description": "Admin-verified mobile number override or addition for an advocate in the Damoh directory.",
+      "type": "object",
+      "properties": {
+        "advocateId": {
+          "type": "string",
+          "description": "Serial number ID matching the directory entry (numeric string).",
+          "minLength": 1,
+          "maxLength": 10,
+          "pattern": "^[0-9]+$"
+        },
+        "advocateName": {
+          "type": "string",
+          "description": "Full Hindi name of the advocate as recorded in the directory.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "description": "Verified 10-digit Indian mobile number.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[6-9][0-9]{9}$"
+        },
+        "altPhone": {
+          "type": "string",
+          "description": "Optional secondary or landline phone number.",
+          "maxLength": 20,
+          "pattern": "^[0-9\\-\\s]*$"
+        },
+        "barCode": {
+          "type": "string",
+          "description": "Optional Bar enrollment code.",
+          "maxLength": 40
+        },
+        "verifiedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin who verified this number.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the number was approved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "advocateId",
+        "advocateName",
+        "phone",
+        "verifiedByUid",
+        "verifiedAt",
+        "updatedAt"
+      ]
+    },
+    "PhoneRequest": {
+      "title": "Phone Addition or Update Request",
+      "description": "Pending request submitted by a verified signed-in user to add a missing advocate phone number or request a correction for admin review.",
+      "type": "object",
+      "properties": {
+        "advocateId": {
+          "type": "string",
+          "description": "Serial number ID matching the directory entry.",
+          "minLength": 1,
+          "maxLength": 10,
+          "pattern": "^[0-9]+$"
+        },
+        "advocateName": {
+          "type": "string",
+          "description": "Name of the advocate for verification.",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "currentPhone": {
+          "type": "string",
+          "description": "Existing phone number in the directory (empty string if missing).",
+          "maxLength": 20
+        },
+        "requestedPhone": {
+          "type": "string",
+          "description": "Proposed 10-digit Indian mobile number.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[6-9][0-9]{9}$"
+        },
+        "barCodeNote": {
+          "type": "string",
+          "description": "Optional bar council enrollment or identity verification note.",
+          "maxLength": 80
+        },
+        "relationNote": {
+          "type": "string",
+          "description": "Submitter note explaining relation/source (e.g. Self / Chamber / Colleague).",
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "description": "Approval workflow state.",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "submittedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the requester.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "submittedByName": {
+          "type": "string",
+          "description": "Display name of the requester.",
+          "maxLength": 120
+        },
+        "submittedByEmail": {
+          "type": "string",
+          "description": "Verified email address of the requester.",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        },
+        "reviewedByUid": {
+          "type": "string",
+          "description": "UID of admin who approved or rejected the request.",
+          "maxLength": 128
+        },
+        "reviewNote": {
+          "type": "string",
+          "description": "Optional note recorded by admin during verification.",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "advocateId",
+        "advocateName",
+        "currentPhone",
+        "requestedPhone",
+        "status",
+        "submittedByUid",
+        "submittedByName",
+        "submittedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "Admin Role Marker",
+      "description": "Read-only admin membership marker managed out-of-band.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/approved_numbers/{advocateId}": {
+      "schema": { "$ref": "#/entities/ApprovedNumber" },
+      "description": "Publicly readable verified phone numbers approved by the admin."
+    },
+    "/phone_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/PhoneRequest" },
+      "description": "Submission queue for missing or corrected advocate phone numbers. Readable only by the submitter or admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin authorization lookup documents. Strictly immutable from client SDK."
+    }
+  }
+}

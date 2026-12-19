@@ -1,0 +1,6 @@
+{
+  "name": "Damoh Advocate Directory",
+  "description": "Searchable mobile phone directory of Damoh advocates with Hindi and English voice search, one-tap calling, and secure admin-verified phone number updates.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

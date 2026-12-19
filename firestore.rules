@@ -1,0 +1,192 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable Hardened Helpers
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidAdvocateId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 10 && id.matches('^[0-9]+$');
+    }
+
+    function isValidMobile(phone) {
+      return phone is string && phone.size() == 10 && phone.matches('^[6-9][0-9]{9}$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'gsoni015@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidApprovedNumber(data, advocateId) {
+      return data.keys().hasAll([
+          'advocateId', 'advocateName', 'phone',
+          'verifiedByUid', 'verifiedAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'advocateId', 'advocateName', 'phone',
+          'altPhone', 'barCode', 'verifiedByUid',
+          'verifiedAt', 'updatedAt'
+        ]) &&
+        data.advocateId is string &&
+        isValidAdvocateId(data.advocateId) &&
+        data.advocateId == advocateId &&
+        data.advocateName is string && data.advocateName.size() >= 1 && data.advocateName.size() <= 150 &&
+        isValidMobile(data.phone) &&
+        (!('altPhone' in data) || (data.altPhone is string && data.altPhone.size() <= 20 && data.altPhone.matches('^[0-9\\-\\s]*$'))) &&
+        (!('barCode' in data) || (data.barCode is string && data.barCode.size() <= 40)) &&
+        data.verifiedByUid is string && data.verifiedByUid.size() >= 1 && data.verifiedByUid.size() <= 128 &&
+        data.verifiedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPhoneRequest(data) {
+      return data.keys().hasAll([
+          'advocateId', 'advocateName', 'currentPhone', 'requestedPhone',
+          'status', 'submittedByUid', 'submittedByName', 'submittedByEmail',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'advocateId', 'advocateName', 'currentPhone', 'requestedPhone',
+          'barCodeNote', 'relationNote', 'status',
+          'submittedByUid', 'submittedByName', 'submittedByEmail',
+          'createdAt', 'updatedAt', 'reviewedByUid', 'reviewNote'
+        ]) &&
+        data.advocateId is string && isValidAdvocateId(data.advocateId) &&
+        data.advocateName is string && data.advocateName.size() >= 1 && data.advocateName.size() <= 150 &&
+        data.currentPhone is string && data.currentPhone.size() <= 20 &&
+        isValidMobile(data.requestedPhone) &&
+        (!('barCodeNote' in data) || (data.barCodeNote is string && data.barCodeNote.size() <= 80)) &&
+        (!('relationNote' in data) || (data.relationNote is string && data.relationNote.size() <= 200)) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.submittedByUid is string && data.submittedByUid.size() >= 1 && data.submittedByUid.size() <= 128 &&
+        data.submittedByName is string && data.submittedByName.size() <= 120 &&
+        data.submittedByEmail is string && data.submittedByEmail.size() >= 3 && data.submittedByEmail.size() <= 150 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('reviewedByUid' in data) || (data.reviewedByUid is string && data.reviewedByUid.size() <= 128)) &&
+        (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 200));
+    }
+
+    // ------------------------------------------------------------------
+    // Public Verified Directory Overrides (Admin-write only, no PII)
+    // ------------------------------------------------------------------
+    match /approved_numbers/{advocateId} {
+      allow get: if isValidAdvocateId(advocateId);
+      allow list: if true;
+
+      allow create: if isAdmin() &&
+        isValidAdvocateId(advocateId) &&
+        isValidApprovedNumber(incoming(), advocateId) &&
+        incoming().verifiedByUid == request.auth.uid &&
+        incoming().verifiedAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() &&
+        isValidAdvocateId(advocateId) &&
+        isValidApprovedNumber(incoming(), advocateId) &&
+        incoming().advocateId == existing().advocateId &&
+        incoming().verifiedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'phone', 'altPhone', 'barCode', 'verifiedByUid', 'verifiedAt', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin() && isValidAdvocateId(advocateId);
+    }
+
+    // ------------------------------------------------------------------
+    // Phone Addition & Correction Requests (PII-isolated)
+    // ------------------------------------------------------------------
+    match /phone_requests/{requestId} {
+      allow get: if isValidId(requestId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().submittedByUid == request.auth.uid)
+      );
+
+      allow list: if isAdmin() || (
+        isVerifiedUser() && resource.data.submittedByUid == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidPhoneRequest(incoming()) &&
+        incoming().status == 'pending' &&
+        incoming().submittedByUid == request.auth.uid &&
+        incoming().submittedByEmail == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        !('reviewedByUid' in incoming()) &&
+        !('reviewNote' in incoming());
+
+      allow update: if isVerifiedUser() &&
+        isValidId(requestId) &&
+        isValidPhoneRequest(incoming()) &&
+        isAdmin() &&
+        existing().status == 'pending' &&
+        incoming().advocateId == existing().advocateId &&
+        incoming().advocateName == existing().advocateName &&
+        incoming().currentPhone == existing().currentPhone &&
+        incoming().submittedByUid == existing().submittedByUid &&
+        incoming().submittedByName == existing().submittedByName &&
+        incoming().submittedByEmail == existing().submittedByEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().reviewedByUid == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'reviewedByUid', 'reviewNote', 'updatedAt'
+        ]) &&
+        (
+          incoming().status == 'rejected' ||
+          (
+            incoming().status == 'approved' &&
+            getAfter(/databases/$(database)/documents/approved_numbers/$(incoming().advocateId)).data.phone == incoming().requestedPhone
+          )
+        );
+
+      allow delete: if isValidId(requestId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().submittedByUid == request.auth.uid && existing().status == 'pending')
+      );
+    }
+
+    // ------------------------------------------------------------------
+    // Admin Roster (Strictly read-self only, immutable from client SDK)
+    // ------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}
